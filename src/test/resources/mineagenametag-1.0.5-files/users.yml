@@ -1,0 +1,7 @@
+# MineageNameTag player overrides — author: DebuffPvP
+# TAB 6.2.0 layout: player names or UUIDs are at the file root.
+# Username overrides take precedence over UUID, group and _DEFAULT_ formats.
+# Example (uncomment to use):
+# PlayerName:
+#   abovename: "&6Champion"
+#   customtagname: "%player%"

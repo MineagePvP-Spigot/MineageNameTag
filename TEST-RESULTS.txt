@@ -1,0 +1,75 @@
+MineageNameTag 1.0.0 - completed Maven test results
+Plugin author: DebuffPvP
+Packaged: 2026-12-11
+Build: JDK 21.0.10, Maven 3.9.9; Spigot 1.12.2 API; main bytecode targets Java 8
+
+me.mineage.nametag.CommandPermissionsTest: 14 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.PlaceholderExpansionLifecycleTest: 7 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.VersionSupportTest: 3 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.api.PublicApiContractTest: 2 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.config.ConfigMigrationTest: 3 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.config.ConfigurationDiagnosticsTest: 8 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.config.ConfigurationFilesTest: 34 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.config.NestedGroupConfigTest: 4 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.config.SharedTabSettingsTest: 27 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.engine.ArmorStandBehaviorTest: 7 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.engine.NameTagDefaultStateTest: 6 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.engine.VehicleRefresherTest: 3 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.hook.TabApiCompatibilityTest: 4 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.packet.EmbeddedPacketRuntimeTest: 3 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.packet.PacketTransportTest: 7 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.packet.TabTeamVisibilityTest: 8 tests, 0 failures, 0 errors, 0 skipped
+me.mineage.nametag.text.TextCompatibilityTest: 3 tests, 0 failures, 0 errors, 0 skipped
+
+Total: 143 tests, 0 failures, 0 errors, 0 skipped
+
+Prior packaged JAR smoke check: passed with only the plugin JAR and legacy Spigot API.
+Separate classloader checks used Spigot 1.8.8 and 1.12.2 definitions.
+No external PacketEvents/TAB/PlaceholderAPI/Gson/Adventure was present.
+Checks: private PacketEvents builder and bStats class, patched JSON serializer,
+formatting libraries, unsupported-version rejection, descriptor author,
+no hard plugin dependency, config/licenses, mappings, private namespaces
+and Java 8 class-file versions.
+Configuration: one local config; actual 1.0.3 and 1.0.5 file migrations,
+old companion-file retirement after a validated save and full-set backup,
+read-only shared TAB settings, copied-stock cleanup, local custom/blank
+override precedence, canonical TAB 6 refresh and condition keys,
+retired local PAPI flags, unchanged TAB expansion settings and inherited
+definitions, cache, view messages, original-set backups, existing-file precedence,
+reload, definition deletion and invalid YAML.
+Minecraft support: 1.8.x and 1.12.x only; 1.20/1.21 rejected.
+Owned renderer bytecode contains no modern metadata, position-sync,
+Bukkit swimming pose, strider or modern server-version branches.
+Developer API JAR: four API-only classes; loads with Bukkit definitions alone.
+API v1: all public method descriptors from the 1.0.0 JAR remain present.
+TAB bridge: complete original API sources compiled and exercised from TAB 4.1.9,
+TAB 5.0.0, TAB 6.2.0 and standalone TAB API 6.1.2.
+TAB visibility: original team hide/show, viewer/profile membership, opt-out,
+self-suppression isolation and renderer reload carryover checks passed.
+Commands: mineage.admin permits reload.
+mineagenametag.toggle permits each player to toggle their own viewing in game.
+Checks cover operator bypass, configured command feedback and legacy fallbacks,
+role-specific usage syntax through the command name and alias, and
+permission-filtered completion.
+Always-visible is fixed to false in code; its setting/comments are omitted
+and old true/false entries retire with exact backups. Expansion is hardcoded
+when PlaceholderAPI is enabled; local switches/comments are omitted.
+Configuration layout 2 is hardcoded; no config-version key/comment is
+generated. Internal marker retains migration precedence and idempotence.
+Startup/shutdown tests verify automatic expansion registration with enabled
+PlaceholderAPI and absent/stale true/stale false flags, and unregistration.
+TAB compatibility section is not generated; its three integration defaults
+remain true, with previous explicit local overrides still supported.
+Blank unlimited disable rules are omitted/retired; TAB team conditions
+remain inherited and existing nonempty extra rules are preserved.
+Bundled config supports the nested Groups layout and Nametag-Enable and
+Nametag-Disable. Named group tests cover fallback and intentional blanks,
+alongside legacy migrations and reloads.
+Fresh player states enable viewing other players' nametags. The engine
+does not render a player's own nametag. Self-only toggle commands
+and TAB visibility rules are covered. Vehicle movement reaches eligible
+nearby viewers. The deprecated preview API remains a no-op for binary
+compatibility.
+
+The isolated WineSpigot 1.8.8 console stopped before plugin loading.
+No Minecraft client render check was run. See VALIDATION.md.

@@ -1,0 +1,39 @@
+# MineageNameTag 1.0.5 — author: DebuffPvP
+# PacketEvents is bundled. Server/client families: 1.8.x and 1.12.x only.
+# Formats: groups.yml/users.yml. Custom animations: animations.yml. Messages: messages.yml.
+# Shared team, placeholder, condition and group-selection settings come from TAB.
+# TAB's files are read only, at startup and /mnt reload. Custom local values override TAB.
+# Without TAB, built-in fallback values keep the extracted feature usable.
+scoreboard-teams:
+  # Protect MineageNameTag's visibility changes from other team packets.
+  anti-override: true
+  unlimited-nametag-mode:
+    enabled: true
+    disable-on-boats: true
+    # Additional disable rule; TAB's scoreboard-teams.disable-condition also applies.
+    disable-condition: ''
+    # Original TAB 4.1.9 hidden option; false preserves normal visibility checks.
+    always-visible: false
+    # Top to bottom. Empty lines collapse, with 0.26 blocks between lines.
+    dynamic-lines:
+      - abovename
+      - nametag # tagprefix + customtagname + tagsuffix
+      - belowname
+      - another
+    # Offsets in blocks from the normal nametag height.
+    static-lines:
+      myCustomLine: 0.66
+
+# Same-server TAB 4.1.9/5.0.0/6.2.0. Keep TAB scoreboard-teams enabled for sorting.
+# Disable TAB 4.x's old unlimited mode before enabling this renderer.
+tab-compatibility:
+  enabled: true
+  use-tab-prefix-suffix: true
+  respect-tab-visibility: true
+
+placeholderapi:
+  # Exposes %mineagenametag_preview% and %mineagenametag_hidden% through PAPI.
+  register-expansion: false
+
+# MineageNameTag migration marker. Leave this value unchanged.
+config-version: 1

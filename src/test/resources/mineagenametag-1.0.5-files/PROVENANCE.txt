@@ -1,0 +1,8 @@
+Unmodified generated configuration templates from MineageNameTag 1.0.5.
+Used to verify automatic migration and retirement of the previous five-file layout.
+
+138f7a32d809c7ea8152575d8d8a7083f54a51de9e05043352c97288b65420e3  config.yml
+e43e370ec6d3f7fb5a1e75d2cbd4ae87251da724f82cea69fccbb13707be9bf7  groups.yml
+bea43a0ef7bffc416d3bf49530c880cf4b1aae9f4743dadee582f077436c5633  users.yml
+57a9991cfdc84935faa0434cee74b50d131e74f8f3625f83d98c877845f634f1  animations.yml
+f28c5cb4684ea5ad52516c0b7531e426b1bb98b13f67744862251a2400d103f1  messages.yml

@@ -1,0 +1,10 @@
+# MineageNameTag group formats — author: DebuffPvP
+# TAB 6.2.0 layout: group names and per-world sections are at the file root.
+# TAB supplies tagprefix/tagsuffix; only add them here for an intentional override.
+# Line names must be defined in config.yml dynamic-lines or static-lines.
+_DEFAULT_:
+  customtagname: '%player%'
+  abovename: ''
+  belowname: ''
+  another: ''
+  myCustomLine: ''

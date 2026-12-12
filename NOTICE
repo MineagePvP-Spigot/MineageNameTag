@@ -1,0 +1,23 @@
+MineageNameTag
+Plugin author: DebuffPvP
+
+Includes code derived from TAB 4.1.9 by NEZNAMY and contributors,
+licensed under the Apache License, Version 2.0.
+Upstream source: https://github.com/NEZNAMY/TAB/tree/4.1.9
+Supplied archive commit: 0827d083bf03181a08a88805afb6d4fcfc49a6cc
+
+The unlimited nametag armor-stand implementation and its color/gradient
+formatters are ported into the me.mineage.nametag namespace. TAB's unrelated
+features are excluded. Changes include independent configuration/lifecycle,
+PacketEvents transport, a public API, safer viewer tracking, and a TAB bridge.
+See UPSTREAM-MAPPING.md for a file-level extraction and option inventory.
+
+MineageNameTag 1.0.6 embeds PacketEvents 2.14.0 and its required text libraries
+in private relocated packages. PacketEvents is licensed under GPL-3.0-or-later;
+the combined plugin distribution follows that license (see LICENSE).
+TAB-derived files retain their Apache-2.0 notices and LICENSE-TAB.
+The separately packaged public API is Apache-2.0 (LICENSE-API and NOTICE-API).
+
+Bundled component licenses and copyright notices are retained in
+THIRD-PARTY-NOTICES and licenses/. Matching upstream source archives and build
+files are included in vendor/sources/ in the accompanying source distribution.

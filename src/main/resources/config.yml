@@ -1,0 +1,54 @@
+######################
+#
+#   SETTINGS
+#
+######################
+
+# PacketEvents is bundled. Server/client families: 1.8.x and 1.12.x only.
+# This is MineageNameTag's only configuration file. Shared files are read from TAB.
+# Shared team, placeholder, condition and group-selection settings come from TAB.
+# TAB's files are read only, at startup and /mnt reload. Custom local values override TAB.
+# TAB integration, prefixes/suffixes and visibility rules are enabled automatically.
+# Keep TAB scoreboard-teams enabled for sorting.
+# Placeholder %mineagenametag_hidden% through PAPI.
+scoreboard-teams:
+  # Protect MineageNameTag's visibility changes from other team packets.
+  Anti-Override: true
+  Unlimited-Name-Tag-Mode:
+    Enabled: true
+    # Hides your tag when riding on boats.
+    Disable-On-Boats: true
+    # Top to bottom. Empty lines collapse, with 0.26 blocks between lines.
+    dynamic-lines:
+      - abovename
+      - nametag # tagprefix + customtagname + tagsuffix
+      - belowname
+      - another
+    # Offsets in blocks from the normal nametag height.
+    Line-Height: 0.0
+    Groups:
+      Default:
+        belowname: "%health%&c❤"
+
+######################
+#
+#   MESSAGES
+#
+######################
+
+messages:
+  NoPermissions: "&cInsufficient Permission"
+  IncorrectUsage: "&cUSAGE: %usage%"
+  Nametag-Enable: '&8[&3NameTag&8] &aEnabled'
+  Nametag-Disable: '&8[&3NameTag&8] &cDisabled'
+  Reload: "&8[&3Mineage&6NameTag&8] &fConfig Reloaded"
+
+######################
+#
+#   PERMISSIONS
+#
+######################
+# /MineageNameTag Toggle - Enable or disable seeing player nametags
+# Permission: mineagenametag.toggle
+# /MineageNameTag Reload - Reloads the config
+# Permission: mineage.admin

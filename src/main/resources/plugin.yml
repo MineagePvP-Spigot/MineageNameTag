@@ -1,0 +1,16 @@
+name: MineageNameTag
+version: '1.0.0'
+main: me.mineage.nametag.MineageNameTag
+author: DebuffPvP
+description: Standalone unlimited nametag mode from TAB 4.1.9
+load: POSTWORLD
+softdepend: [TAB, PlaceholderAPI, LuckPerms, Vault, LibsDisguises, PremiumVanish, SuperVanish, packetevents, ProtocolLib, ProtocolSupport, ViaVersion, ViaBackwards, ViaRewind, Geyser-Spigot, floodgate]
+commands:
+  mineagenametag:
+    description: Manage unlimited nametags
+    aliases: [mnt]
+    usage: /mineagenametag <toggle,reload>
+permissions:
+  mineagenametag.toggle:
+    description: Allows players to toggle their own view of nametags
+    default: op

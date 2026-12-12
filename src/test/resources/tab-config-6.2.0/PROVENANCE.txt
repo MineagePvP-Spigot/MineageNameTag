@@ -1,0 +1,8 @@
+Unmodified default YAML from the supplied TAB-6.2.0.zip source archive.
+Shared module: src/main/resources/config/
+
+1d0f2ae464932f15828d1f16afc42f31db4d37585d775f857627f60ef55bfca2  config.yml
+cd73518b7cbdccf7916fd01f81a6bb7ba90ff0b67f1befe8395c8679ee0ba1f9  groups.yml
+19abd48aaade9ad489afc454b4c5ce1d7e5ab3759b49ece33ed2635adef055c4  users.yml
+a1bacf38b9613a8100d532c0abf74941f5cc21ea4b0b46dfa25c5adc755ddf62  animations.yml
+353fb5e5c616c6020a939c2ad16993f69ac2c44a06c51f2b96595ddbd3a7d695  messages.yml

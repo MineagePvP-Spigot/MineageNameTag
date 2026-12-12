@@ -1,0 +1,15 @@
+MineageNameTag public API version 1
+Plugin author: DebuffPvP
+
+The four classes in me.mineage.nametag.api are licensed under the Apache
+License, Version 2.0 (see LICENSE-API).
+
+NameTagManager and UnlimitedNameTagManager are derived from TAB 4.1.9
+by NEZNAMY and contributors, originally licensed under Apache-2.0.
+They are adapted to Bukkit Player arguments and an independent service entry
+point. MineageNameTagAPI and NameTagPreview are Copyright (c) 2026 DebuffPvP.
+
+This API-only developer artifact contains no PacketEvents implementation,
+rendering engine or plugin entry point. Compile against it as provided/compileOnly
+and use MineageNameTag's runtime API classes; do not bundle duplicate API classes
+inside a calling plugin.

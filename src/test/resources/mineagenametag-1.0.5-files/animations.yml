@@ -1,0 +1,7 @@
+# MineageNameTag custom animations — author: DebuffPvP
+# TAB's animations.yml supplies shared definitions, including ServerName.
+# Animation names belong at the file root. Add only unique names or intentional overrides.
+# Example (uncomment to use with %animation:MineageBadge% in a nametag line):
+# MineageBadge:
+#   change-interval: 300
+#   texts: ['&6Champion', '&eChampion']

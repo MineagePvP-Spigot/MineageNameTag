@@ -1,0 +1,30 @@
+[
+  {
+    "fixture": "4.1.9",
+    "archive": "TAB-4.1.9.zip",
+    "sha256": "cdec1f41f392097183c6141ed79fe98a5ca6c7d60e57bfcc552cfee516148567",
+    "commit": "0827d083bf03181a08a88805afb6d4fcfc49a6cc",
+    "source_files": 28
+  },
+  {
+    "fixture": "5.0.0",
+    "archive": "TAB-5.0.0.zip",
+    "sha256": "4701687f4c8327060804dea3bfab54e721104fb182311e847b3211d1ee25072a",
+    "commit": "48013f9b3cde6e7c871b8274bede3c4ab89d4baf",
+    "source_files": 27
+  },
+  {
+    "fixture": "6.2.0",
+    "archive": "TAB-6.2.0.zip",
+    "sha256": "edbe0c0c4f4df1e65520bb9d5920e6057954daebfcc457b0f4cdb8d18c25c664",
+    "commit": "f6359d2f77d2c7b7e27342c2223e6fc66f15c520",
+    "source_files": 29
+  },
+  {
+    "fixture": "api-6.1.2",
+    "archive": "TAB-API-6.1.2.zip",
+    "sha256": "f716fa272271070e1ac165e330f719d1d2298f68e144c3211d2f7e28759177ce",
+    "commit": "8a1bec4286c5e0e9d444de94e4cbfcfebaa04161",
+    "source_files": 27
+  }
+]

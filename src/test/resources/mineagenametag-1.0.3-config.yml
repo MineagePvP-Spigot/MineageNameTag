@@ -1,0 +1,111 @@
+# MineageNameTag 1.0.3 — author: DebuffPvP
+# PacketEvents is bundled; no separate packet plugin is required.
+# Only unlimited nametag mode and its supporting settings from TAB 4.1.9.
+# Formatting, users and animations are in this single file.
+# Server/client families: 1.8.x and 1.12.x only.
+# /mnt import-tab selectively imports them from plugins/TAB, with a backup.
+scoreboard-teams:
+  enabled: true
+  enable-collision: true
+  invisible-nametags: false
+  anti-override: true
+  can-see-friendly-invisibles: false
+  disable-condition: '%world%=disabledworld'
+  unlimited-nametag-mode:
+    enabled: true
+    disable-on-boats: true
+    disable-condition: '%world%=disabledworld'
+    # Previously a hidden option in TAB 4.1.9. Can expose invisible/disguised
+    # players if enabled; false preserves the normal visibility checks.
+    always-visible: false
+    # Top to bottom. Empty lines collapse, with 0.26 blocks between lines.
+    dynamic-lines:
+      - abovename
+      - nametag # tagprefix + customtagname + tagsuffix
+      - belowname
+      - another
+    # Offsets in blocks from the normal nametag height.
+    static-lines:
+      myCustomLine: 0.66
+
+# Same-server TAB 4.1.9/5.0.0 integration. Leave TAB scoreboard-teams enabled
+# for TAB sorting and collision rules. Disable TAB's old unlimited mode first.
+# With TAB active, MineageNameTag changes only nametag visibility in TAB teams.
+tab-compatibility:
+  enabled: true
+  use-tab-prefix-suffix: true
+  respect-tab-visibility: true
+
+placeholders:
+  date-format: 'dd.MM.yyyy'
+  time-format: '[HH:mm:ss / h:mm a]'
+  time-offset: 0
+  # Exposes %mineagenametag_preview% and %mineagenametag_hidden% via PAPI.
+  # The original option name is retained, with this plugin's own identifier.
+  register-tab-expansion: false
+placeholder-output-replacements:
+  '%essentials_vanished%':
+    'yes': '&7| Vanished'
+    'no': ''
+conditions:
+  nick:
+    conditions:
+      - '%player%=%essentials_nickname%'
+    'yes': '%player%'
+    'no': '~%essentials_nickname%'
+placeholderapi-refresh-intervals:
+  default-refresh-interval: 500
+  '%server_uptime%': 1000
+  '%server_tps_1_colored%': 1000
+  '%server_unique_joins%': 5000
+  '%player_health%': 200
+  '%player_ping%': 1000
+  '%vault_prefix%': 1000
+  '%rel_factionsuuid_relation_color%': 1000
+assign-groups-by-permissions: false
+primary-group-finding-list:
+  - Owner
+  - Admin
+  - Mod
+  - Helper
+  - default
+permission-refresh-interval: 1000
+debug: false
+
+groups:
+  _DEFAULT_:
+    tagprefix: '%luckperms-prefix%'
+    customtagname: '%player%'
+    tagsuffix: '%luckperms-suffix%'
+    abovename: ''
+    belowname: ''
+    another: ''
+    myCustomLine: ''
+  Player:
+    tagprefix: '&2&lPlayer &3'
+  # Existing TAB group/user formats and per-world sections can be copied here.
+  per-world:
+    world1:
+      Owner:
+        tagprefix: '&2&lOwner &a'
+users: {}
+animations:
+  ServerName:
+    change-interval: 300
+    texts:
+      - '&c&lServerName'
+      - '&c&n&lServerName'
+      - '&b&lServerName'
+      - '&b&l&nServerName'
+      - '&e&lServerName'
+      - '&e&n&lServerName'
+
+messages:
+  # These original TAB 4.1.9 key names take precedence over the aliases below.
+  nametags-shown: '&aYou can now see nametags.'
+  nametags-hidden: '&7You can no longer see nametags.'
+  nametag-preview-of: '&7Nametag preview disabled.'
+  nametag-toggle-on: '&aYou can now see nametags.'
+  nametag-toggle-off: '&7You can no longer see nametags.'
+  nametag-preview-on: '&aNametag preview enabled.'
+  nametag-preview-off: '&7Nametag preview disabled.'

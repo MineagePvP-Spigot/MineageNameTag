@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>me.mineage</groupId>
+  <artifactId>MineageNameTag</artifactId>
+  <version>1.0.0</version>
+  <name>MineageNameTag</name>
+  <description>Standalone unlimited nametags extracted from TAB 4.1.9</description>
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>8</maven.compiler.release>
+    <packetevents.version>2.14.0</packetevents.version>
+    <bytebuddy.agent.version>1.14.15</bytebuddy.agent.version>
+  </properties>
+  <repositories>
+    <repository><id>central</id><url>https://repo.maven.apache.org/maven2/</url></repository>
+    <repository><id>spigot</id><url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url></repository>
+    <repository><id>codemc</id><url>https://repo.codemc.io/repository/maven-releases/</url></repository>
+    <repository><id>placeholderapi</id><url>https://repo.extendedclip.com/content/repositories/placeholderapi/</url></repository>
+  </repositories>
+  <dependencies>
+    <dependency><groupId>org.spigotmc</groupId><artifactId>spigot-api</artifactId><version>1.12.2-R0.1-SNAPSHOT</version><scope>provided</scope></dependency>
+    <dependency><groupId>com.github.retrooper</groupId><artifactId>packetevents-spigot</artifactId><version>${packetevents.version}</version></dependency>
+    <dependency><groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.11.0</version></dependency>
+    <dependency><groupId>net.kyori</groupId><artifactId>adventure-text-minimessage</artifactId><version>4.17.0</version></dependency>
+    <dependency><groupId>net.kyori</groupId><artifactId>adventure-text-serializer-legacy</artifactId><version>4.17.0</version></dependency>
+    <dependency><groupId>me.clip</groupId><artifactId>placeholderapi</artifactId><version>2.11.6</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.jetbrains</groupId><artifactId>annotations</artifactId><version>24.1.0</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><version>1.18.36</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.3</version><scope>test</scope></dependency>
+    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.12.0</version><scope>test</scope></dependency>
+    <dependency><groupId>net.bytebuddy</groupId><artifactId>byte-buddy-agent</artifactId><version>${bytebuddy.agent.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>io.netty</groupId><artifactId>netty-buffer</artifactId><version>4.1.118.Final</version><scope>test</scope></dependency>
+    <dependency><groupId>io.netty</groupId><artifactId>netty-transport</artifactId><version>4.1.118.Final</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <resources><resource><directory>src/main/resources</directory></resource><resource><directory>.</directory><includes><include>LICENSE</include><include>LICENSE-TAB</include><include>LICENSE-API</include><include>NOTICE</include><include>NOTICE-API</include><include>THIRD-PARTY-NOTICES</include><include>licenses/**</include></includes></resource></resources>
+    <plugins>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version><configuration><argLine>-javaagent:"${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${bytebuddy.agent.version}/byte-buddy-agent-${bytebuddy.agent.version}.jar"</argLine></configuration></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-source-plugin</artifactId><version>3.3.1</version><executions><execution><id>sources</id><goals><goal>jar-no-fork</goal></goals></execution></executions></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.1</version><executions><execution><id>public-api</id><phase>package</phase><goals><goal>jar</goal></goals><configuration><classifier>api</classifier><includes><include>me/mineage/nametag/api/**</include><include>LICENSE-API</include><include>NOTICE-API</include></includes></configuration></execution></executions></plugin>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.0</version><executions><execution><phase>package</phase><goals><goal>shade</goal></goals><configuration>
+        <createDependencyReducedPom>false</createDependencyReducedPom>
+        <artifactSet><includes><include>com.github.retrooper:*</include><include>net.kyori:*</include><include>com.google.code.gson:gson</include></includes></artifactSet>
+        <filters><filter><artifact>*:*</artifact><excludes><exclude>META-INF/*.SF</exclude><exclude>META-INF/*.RSA</exclude><exclude>META-INF/*.DSA</exclude><exclude>module-info.class</exclude><exclude>META-INF/versions/**</exclude></excludes></filter><filter><artifact>com.github.retrooper:packetevents-spigot</artifact><excludes><exclude>plugin.yml</exclude><exclude>io/github/retrooper/packetevents/PacketEventsPlugin.class</exclude></excludes></filter></filters>
+        <relocations>
+          <relocation><pattern>com.github.retrooper.packetevents</pattern><shadedPattern>me.mineage.nametag.libs.packetevents.api</shadedPattern></relocation>
+          <relocation><pattern>io.github.retrooper.packetevents</pattern><shadedPattern>me.mineage.nametag.libs.packetevents.impl</shadedPattern></relocation>
+          <relocation><pattern>net.kyori</pattern><shadedPattern>me.mineage.nametag.libs.kyori</shadedPattern></relocation>
+          <relocation><pattern>com.google.gson</pattern><shadedPattern>me.mineage.nametag.libs.gson</shadedPattern></relocation>
+        </relocations>
+        <transformers><transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/></transformers>
+      </configuration></execution></executions></plugin>
+    </plugins>
+  </build>
+  <licenses><license><name>GPL-3.0-or-later (combined distribution); Apache-2.0 TAB-derived files</name><url>https://www.gnu.org/licenses/gpl-3.0.html</url></license></licenses>
+</project>

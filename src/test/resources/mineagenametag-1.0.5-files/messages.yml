@@ -1,0 +1,6 @@
+# MineageNameTag command messages — author: DebuffPvP
+# Message keys are at the file root. These messages belong to /mnt commands.
+nametags-shown: '&aYou can now see nametags.'
+nametags-hidden: '&7You can no longer see nametags.'
+nametag-preview-on: '&aNametag preview enabled.'
+nametag-preview-of: '&7Nametag preview disabled.'
