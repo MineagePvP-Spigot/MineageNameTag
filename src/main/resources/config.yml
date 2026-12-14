@@ -43,12 +43,3 @@ messages:
   Nametag-Disable: '&8[&3NameTag&8] &cDisabled'
   Reload: "&8[&3Mineage&6NameTag&8] &fConfig Reloaded"
 
-######################
-#
-#   PERMISSIONS
-#
-######################
-# /MineageNameTag Toggle - Enable or disable seeing player nametags
-# Permission: mineagenametag.toggle
-# /MineageNameTag Reload - Reloads the config
-# Permission: mineage.admin
