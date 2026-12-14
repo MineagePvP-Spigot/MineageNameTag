@@ -57,6 +57,31 @@ Missing, unknown or extra arguments use `messages.IncorrectUsage`. The plugin su
 
 Operators can use both subcommands even if a permissions plugin denies a node.
 
+## Placeholders
+
+| PlaceholderAPI placeholder | Description |
+| --- | --- |
+| `%mineagenametag_hidden%` | Returns `true` when the player has toggled off their view of other players' nametags. Defaults to `false`. |
+
+These built-in tokens can be used in nametag lines, conditions, and animations as applicable. The player values refer to the owner of the nametag.
+
+| Nametag token | Description |
+| --- | --- |
+| `%player%`, `%displayname%` | The account name and Bukkit display name. |
+| `%world%`, `%group%` | The player's world and resolved group. |
+| `%health%`, `%ping%` | Health rounded up to a whole number, and ping in milliseconds. |
+| `%online%`, `%worldonline%` | Players online on the server and players visible to the tag owner in their world. |
+| `%gamemode%`, `%bedrock%` | Numeric Bukkit game mode and whether the player was detected as a Bedrock client. |
+| `%player-version-id%`, `%player-version%` | The client's protocol number and display version, or `0` and `unknown` when unavailable. |
+| `%date%`, `%time%` | The current date and time using the configured formats, locale, and offset. |
+| `%server%` | Returns `N/A` in this backend plugin. |
+| `%animation:<name>%`, `%condition:<name>%` | The current animation frame or the text resolved by the named condition. |
+| `%luckperms-prefix%`, `%luckperms-suffix%` | The player's prefix and suffix from the LuckPerms integration. |
+| `%vault-prefix%`, `%vault-suffix%` | The player's prefix and suffix from the Vault chat integration. |
+| `%usage%` | The appropriate command syntax in `messages.IncorrectUsage`. |
+
+Other installed PlaceholderAPI expansions can supply values to nametag lines. Relational placeholders receive the tag viewer first and the tag owner second.
+
 ## Configuration
 
 **MineageNameTag has one active configuration file: `config.yml`.** TAB 6.2.0 already has all four companion files. MineageNameTag reads their shared nametag settings from TAB and keeps feature-specific values or intentional overrides inside its own main config.
