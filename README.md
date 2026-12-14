@@ -1,12 +1,8 @@
-# MineageNameTag 1.0.0
+# MineageNameTag
 
-MineageNameTag is a Spigot/Paper backend plugin that extracts TAB 4.1.9's unlimited nametag feature into an independent plugin. Its `plugin.yml` author is **DebuffPvP**. The original armor stand and text-formatting code retains its Apache 2.0 attribution to NEZNAMY and TAB contributors.
+Standalone unlimited nametags for Spigot and Paper, adapted from TAB 4.1.9. The plugin descriptor credits **DebuffPvP**. The original armor stand and text-formatting code retains its Apache 2.0 attribution to NEZNAMY and TAB contributors.
 
-This build includes unlimited nametags and their supporting configuration, commands, placeholders and API. TAB remains responsible for its tablist, sorting, scoreboards and bossbars when installed.
-
-**Install one MineageNameTag JAR.** PacketEvents 2.14.0 is bundled in a private namespace and initialized by MineageNameTag, following [PacketEvents' bundling setup](https://docs.packetevents.com/setup-when-bundling/a-beginners-guide-to-bundling/). No separate PacketEvents plugin is required for MineageNameTag. Its bundled update checker is disabled; changes to that library are delivered through MineageNameTag releases. If another plugin requires an external PacketEvents installation, keep it for that plugin.
-
-## Requirements and version policy
+## Supports
 
 - Spigot/Paper on **1.8.x or 1.12.x only**. Other server families are rejected before configuration, packet-library injection or rendering starts.
 - PacketEvents 2.14.0 and required text libraries are included in MineageNameTag. Bukkit and the server's Netty runtime are supplied by Spigot/Paper.
@@ -20,6 +16,16 @@ Folia, Fabric servers and proxy installations are outside this build's supported
 
 TAB 4.1.9 queried ViaVersion's API directly. This build obtains the client version from its embedded PacketEvents instance; it does not implement a separate direct ViaVersion/ViaRewind API adapter. ProtocolLib, ProtocolSupport, ViaVersion, ViaBackwards, ViaRewind and Geyser-Spigot are optional load-order dependencies for the embedded injector. An external PacketEvents installation is also an optional load-order dependency; MineageNameTag uses its own copy. Translator combinations still require a live check. PremiumVanish and LibsDisguises visibility adapters are retained, and an explicit SuperVanish adapter is added alongside the generic Bukkit visibility/`vanished` metadata checks. PlaceholderAPI relational calls preserve TAB's viewer-first, tag-owner-second argument order.
 
+## Features
+
+- Multiple configured lines above and below player names, with group and player overrides and a default health line.
+- Per-viewer toggle for displaying other players' eligible nametags.
+- Optional TAB formatting and visibility integration, plus animations and PlaceholderAPI placeholders.
+- Validated config reloads keep the active renderer when the new inputs are invalid.
+- Bundled, relocated PacketEvents 2.14.0 and a separate public API for plugin hooks.
+
+MineageNameTag handles nametags. An installed TAB instance continues to manage its tablist, sorting, scoreboard, and bossbar features.
+
 ## Installation
 
 1. Stop the backend server, replace any older MineageNameTag JAR with `MineageNameTag.jar` in its `plugins` folder, and keep your existing TAB installation if you use it. MineageNameTag needs no separate PacketEvents installation. The `-api.jar` is for developers and does not go in the server's plugins folder.
@@ -27,6 +33,29 @@ TAB 4.1.9 queried ViaVersion's API directly. This build obtains the client versi
 3. Existing MineageNameTag companion files migrate automatically into `config.yml`. Every existing config file is backed up under `plugins/MineageNameTag/backups/before-single-config-<timestamp>-<id>/`. Custom formats, scoped player/group values, animations and messages are retained; the four old companion files are retired only after the combined config is validated and saved. Earlier embedded configs remain supported. The previous five-file layout gave standalone values precedence; after migration, `config.yml` values take precedence if an old file is reintroduced. An empty internal `.single-config` file records the completed migration; it has no settings to edit.
 4. On TAB 4.x, set `scoreboard-teams.unlimited-nametag-mode.enabled: false` in **TAB's** `config.yml`, then run `/tab reload`. MineageNameTag suspends its own renderer while TAB's old unlimited feature is active. Keep `scoreboard-teams.enabled: true` in TAB for its team sorting and collision handling.
 5. Inspect `config.yml` and use `/mnt reload` after editing it or shared TAB settings. Run `/tab reload` as well when changing TAB files. MineageNameTag validates all relevant inputs before replacing the active renderer. Viewing other players' nametags starts enabled. Use `/mnt toggle` to switch viewing off or on for yourself.
+
+## Commands
+
+The registered command is `/mineagenametag` with the alias `/mnt`.
+
+| **Command** | **Description** |
+| --- | --- |
+| `/mineagenametag`, `/mnt` | Show usage for the subcommands available to the sender. |
+| `/mineagenametag reload`, `/mnt reload` | Validate the main config and shared TAB inputs, then reload the renderer. Available in game and from the console. |
+| `/mineagenametag toggle`, `/mnt toggle` | Toggle whether you see other players' nametags. In game only. |
+
+Missing, unknown or extra arguments use `messages.IncorrectUsage`. The plugin substitutes the slash-command syntax for `%usage%`. Operators and senders with `mineage.admin` see `/mineagenametag <toggle,reload>`. Players with only `mineagenametag.toggle` see `/mnt toggle`. The bundled template is `&cUSAGE: %usage%`. Older configs without that entry show only the command syntax. Permission denials use `messages.NoPermissions`, which defaults to `&cInsufficient Permission`. Tab completion lists the subcommands available to the sender.
+
+## Permissions
+
+| **Permission** | **Description** | **Default** |
+| --- | --- | --- |
+| `mineage.admin` | Reload the plugin and see admin usage. | Operator access enforced in code |
+| `mineagenametag.toggle` | Toggle your own view of nametags. | Operator |
+| `mineagenametag.group.<group>`, `tab.group.<group>` | Supply a fallback group when `assign-groups-by-permissions` is enabled and TAB supplies no group. | Depends on permission setup |
+| `mineagenametag.seevanished`, `tab.seevanished` | Pass the generic vanished-metadata visibility check. Disguise, vanish plugin, and other visibility rules can also apply. | Depends on permission setup |
+
+Operators can use both subcommands even if a permissions plugin denies a node.
 
 ## Configuration
 
@@ -95,21 +124,9 @@ Every player starts with viewing enabled for other players' nametags. Players se
 
 When upgrading, replace the JAR and restart. The retired expansion switches and `always-visible` setting are removed automatically, regardless of their old values, while unrelated custom settings are preserved. The old `config-version` value is read once to select the appropriate upgrade, then removed with a backup; subsequent migration tracking uses the internal `.single-config` marker. You can remove the old `tab-compatibility` section to use automatic integration; no replacement section is needed. `always-visible` is fixed to `false` in code.
 
-## Commands and permissions
+## Building from source
 
-| Command | Permission | Behavior |
-| --- | --- | --- |
-| `/mnt` | A permission for an available subcommand | Shows the usage message for your permission level. |
-| `/mnt reload` | `mineage.admin` | Reads and validates the main config and shared TAB inputs before replacing the renderer. Available in game and from the server console. |
-| `/mnt toggle` | `mineagenametag.toggle` | In-game command that toggles whether you see other players' nametags. |
-
-`/mineagenametag` is the full command name and `/mnt` is its alias. Missing, unknown or extra arguments use `messages.IncorrectUsage`. The plugin substitutes the slash-command syntax for `%usage%`. Operators and senders with `mineage.admin` get `/mineagenametag <toggle,reload>`. Players with only `mineagenametag.toggle` get `/mnt toggle`. The bundled template is `&cUSAGE: %usage%`. Older configs without that entry show just the command syntax.
-
-Permission denials use `messages.NoPermissions`. The bundled message and the fallback for older configs are both `&cInsufficient Permission`. Use the YAML fields to control the prefix, wording and color of each message.
-
-Server operators can use both commands even if a permissions plugin denies a node. Tab completion lists the subcommands available to the sender.
-
-When TAB supplies a loaded player, its group is used. Without that TAB group, `assign-groups-by-permissions: true` makes fallback group lookup accept both `mineagenametag.group.<group>` and the old `tab.group.<group>` nodes. Generic vanished metadata also respects `mineagenametag.seevanished` and `tab.seevanished`.
+Run `mvn clean package` using JDK 21. The installable plugin is built at `target/MineageNameTag-1.0.0.jar`. Maven Shade also generates an `original-...jar` as an intermediate file. `target/MineageNameTag-1.0.0-api.jar` contains only the public integration API and its notices. The compile-time Bukkit dependency is Spigot 1.12.2 and is supplied by the server at runtime. PacketEvents and text libraries are bundled and relocated; TAB is accessed through its public API. PacketEvents loads in `onLoad`, initializes in `onEnable` and terminates after nametag cleanup in `onDisable`. Config reload keeps the packet runtime alive.
 
 ## Public API
 
@@ -140,8 +157,6 @@ See [VALIDATION.md](VALIDATION.md) for the exact automated checks and [UPSTREAM-
 
 TAB's original same-tick armor stand respawn limitation on a 1.8.0 client is retained; prefer the final 1.8 client release. Teams containing a mixture of controlled players and unrelated entities keep their original visibility, so such external shared teams may leave a duplicate vanilla name. Bedrock detection is available for conditions, but Bedrock client rendering through Geyser is not tested.
 
-## Build and licensing
-
-Run `mvn clean package` using JDK 21. The installable plugin is built at `target/MineageNameTag-1.0.0.jar`. Maven Shade also generates an `original-...jar` as an intermediate file. `target/MineageNameTag-1.0.0-api.jar` contains only the public integration API and its notices. The compile-time Bukkit dependency is Spigot 1.12.2 and is supplied by the server at runtime. PacketEvents and text libraries are bundled and relocated; TAB is accessed through its public API. PacketEvents loads in `onLoad`, initializes in `onEnable` and terminates after nametag cleanup in `onDisable`. Config reload keeps the packet runtime alive.
+## License
 
 The combined plugin distribution follows PacketEvents' [GPL-3.0-or-later license](LICENSE). TAB-derived files retain their [Apache 2.0 license](LICENSE-TAB) and [NOTICE](NOTICE); the separately distributed developer API is also [Apache 2.0](LICENSE-API), as described in [NOTICE-API](NOTICE-API). Bundled Adventure, Examination, bStats and Gson retain their [third-party notices](THIRD-PARTY-NOTICES). The source project includes the tests, complete original API sources from all four supplied TAB/API archives as test fixtures, and unmodified bundled-library source archives with their build files in [vendor/sources](vendor/README.md).
