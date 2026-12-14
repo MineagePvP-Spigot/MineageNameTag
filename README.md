@@ -5,7 +5,7 @@ Standalone unlimited nametags for Spigot and Paper, adapted from TAB 4.1.9. The 
 ## Supports
 
 - Spigot/Paper on **1.8.x or 1.12.x only**. Other server families are rejected before configuration, packet-library injection or rendering starts.
-- PacketEvents 2.14.0 and required text libraries are included in MineageNameTag. Bukkit and the server's Netty runtime are supplied by Spigot/Paper.
+- PacketEvents 2.14.0 and required text libraries are included in MineageNameTag. Bukkit and the server's Netty runtime are supplied by Spigot/Paper. The bundled update checker is disabled, so changes to the bundled PacketEvents arrive through MineageNameTag releases. Keep a separate PacketEvents installation if one of your other plugins requires it.
 - Optional same-server TAB. The bridge was checked against the complete API sources in the supplied **TAB 4.1.9, 5.0.0, 6.2.0 and standalone TAB API 6.1.2** archives. TAB's installed plugin supplies its API; a separate TAB API JAR is not installed on the server.
 - Optional PlaceholderAPI, LuckPerms, Vault, LibsDisguises, PremiumVanish, SuperVanish and Floodgate for the corresponding nametag integrations.
 - Use the Java version required by your server and its dependencies. MineageNameTag's compiled classes target Java 8. Rebuilding and running the included tests requires JDK 21 and Maven 3.9.x.
