@@ -19,13 +19,20 @@ public final class TextResolver {
     private final Map<String, Cached> permissions = new HashMap<>();
     private final Map<String, PlaceholderReplacementPattern> replacements = new HashMap<>();
     private final Conditions conditions;
+    private final Map<String, Integer> refreshIntervals = new HashMap<>();
     private int resolving;
     public TextResolver(MineageNameTag plugin, NameTagConfiguration config) {
         this.plugin = plugin; this.config = config; this.conditions = new Conditions(config, this);
+        NameTagConfiguration.sectionValues(config.yaml.getConfigurationSection(NameTagConfiguration.REFRESH))
+                .forEach((key, value) -> refreshIntervals.put(key, Integer.parseInt(value.toString())));
         ConfigurationSection section = config.yaml.getConfigurationSection("placeholder-output-replacements");
         if (section != null) section.getValues(false).forEach((token, value) -> {
             if (value instanceof ConfigurationSection) {
-                Map<Object, Object> values = new LinkedHashMap<>(); values.putAll(((ConfigurationSection) value).getValues(false));
+                Map<Object, Object> values = new LinkedHashMap<>();
+                // Older saves may already have expanded a decimal key into nested sections.
+                ((ConfigurationSection) value).getValues(true).forEach((output, text) -> {
+                    if (!(text instanceof ConfigurationSection)) values.put(output, text);
+                });
                 replacements.put(token, PlaceholderReplacementPattern.create(token, values));
             }
         });
@@ -34,7 +41,7 @@ public final class TextResolver {
     public void forget(UUID player) { cache.keySet().removeIf(key -> key.contains(player.toString())); permissions.keySet().removeIf(key -> key.contains(player.toString())); }
     public boolean permission(Player player, String node) {
         String key = player.getUniqueId() + ":" + node; long now = System.currentTimeMillis(); Cached existing = permissions.get(key);
-        int interval = config.yaml.getInt("permission-refresh-interval", 1000);
+        int interval = config.permissionRefreshInterval;
         if (existing != null && now - existing.at < interval) return Boolean.parseBoolean(existing.value);
         boolean value = player.hasPermission(node); permissions.put(key, new Cached(Boolean.toString(value), now)); return value;
     }
@@ -91,6 +98,7 @@ public final class TextResolver {
                 default: value = external(owner, viewer, token, id);
             }
         }
+        if (value == null) return "";
         PlaceholderReplacementPattern replacement = replacements.get(token);
         if (replacement != null) value = replacement.findReplacement(value);
         return value == null ? "" : value;
@@ -99,8 +107,7 @@ public final class TextResolver {
         boolean relational = id.startsWith("rel_");
         String key = owner.getUniqueId() + ":" + (relational ? viewer.getUniqueId() : "") + ":" + token;
         long now = System.currentTimeMillis(); Cached previous = cache.get(key);
-        Map<String, Object> intervals = NameTagConfiguration.sectionValues(config.yaml.getConfigurationSection(NameTagConfiguration.REFRESH));
-        int interval = Integer.parseInt(String.valueOf(intervals.getOrDefault(token, intervals.getOrDefault("default-refresh-interval", 500))));
+        int interval = refreshIntervals.getOrDefault(token, refreshIntervals.getOrDefault("default-refresh-interval", 500));
         if (previous != null && (interval == -1 || now - previous.at < interval)) return previous.value;
         String value;
         if (id.equals("luckperms-prefix") || id.equals("luckperms-suffix")) value = plugin.hooks().luckPermsMeta(owner, id.endsWith("prefix"));

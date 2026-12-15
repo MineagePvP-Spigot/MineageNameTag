@@ -31,6 +31,11 @@ final class ConfigValidation {
             validateRenderer(modern, source);
             validateDisplayGroups(legacy, modern, source);
         }
+        validateMessages(config, source);
+        validateShared(config, source);
+    }
+
+    static void validateMessages(YamlConfiguration config, String source) {
         ConfigurationSection messages = optionalMapping(config, "messages", source);
         if (messages != null) {
             for (String key : Arrays.asList("Nametag-Enable", "Nametag-Disable", "nametag-toggle-on",
@@ -41,7 +46,6 @@ final class ConfigValidation {
                 }
             }
         }
-        validateShared(config, source);
     }
 
     static void validateRenderer(ConfigurationSection renderer, String source) {
@@ -83,6 +87,20 @@ final class ConfigValidation {
     }
 
     static void validateShared(YamlConfiguration config, String source) {
+        for (String key : Arrays.asList("scoreboard-teams.enabled", "scoreboard-teams.can-see-friendly-invisibles",
+                "scoreboard-teams.invisible-nametags", "assign-groups-by-permissions")) {
+            optionalBoolean(config, key, source);
+        }
+        for (String key : Arrays.asList("placeholders.date-format", "placeholders.time-format")) {
+            Object pattern = config.get(key);
+            if (pattern == null) continue;
+            if (!(pattern instanceof String)) throw invalid(source, key, "must be a date or time pattern");
+            try {
+                new java.text.SimpleDateFormat((String) pattern);
+            } catch (IllegalArgumentException ex) {
+                throw invalid(source, key, "has an invalid format (" + ex.getMessage() + ")");
+            }
+        }
         Object permissionInterval = config.get("permission-refresh-interval");
         if (permissionInterval != null
                 && requireInteger(permissionInterval, source, "permission-refresh-interval") < 50) {
@@ -137,7 +155,12 @@ final class ConfigValidation {
         addStaticNames(rendered, legacy);
         addStaticNames(rendered, modern);
         rendered.remove("nametag");
+        Set<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (Map.Entry<String, Object> rank : groups.getValues(false).entrySet()) {
+            String name = rank.getKey();
+            if (!names.add("Default".equalsIgnoreCase(name) ? "_DEFAULT_" : name)) {
+                throw invalid(source, path(groups, name), "duplicates a case-insensitive group name");
+            }
             if (!(rank.getValue() instanceof ConfigurationSection)) {
                 throw invalid(source, path(groups, rank.getKey()), "must be a YAML mapping of line names to text");
             }

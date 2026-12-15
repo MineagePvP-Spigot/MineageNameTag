@@ -46,13 +46,21 @@ public final class NameTagEngine implements UnlimitedNameTagManager {
     public boolean isArmorStandsAlwaysVisible() { return false; }
 
     public void join(Player player) {
-        if (players.containsKey(player.getUniqueId())) return;
+        NameTagPlayer previous = players.get(player.getUniqueId());
+        if (previous != null) {
+            if (previous.getPlayer() == player) return;
+            quit(previous.getPlayer());
+        }
         NameTagPlayer state = new NameTagPlayer(this, player);
         players.put(player.getUniqueId(), state); entityIds.put(player.getEntityId(), state);
         publishPacketIds();
         properties(state);
         state.unlimitedNametagData.armorStandManager = new BackendArmorStandManager(this, state);
-        // Original load/join behavior bootstraps visible players within 48 horizontal blocks.
+        trackNearby(state);
+    }
+
+    // Both join and dimension changes establish tracking in both directions.
+    private void trackNearby(NameTagPlayer state) {
         for (NameTagPlayer other : players.values()) {
             if (other == state) continue;
             if (sameWorld(state, other) && distance(state, other) <= 48) {
@@ -62,7 +70,7 @@ public final class NameTagEngine implements UnlimitedNameTagManager {
         }
     }
     public void quit(Player player) {
-        NameTagPlayer state = players.get(player.getUniqueId()); if (state == null) return;
+        NameTagPlayer state = players.get(player.getUniqueId()); if (state == null || state.getPlayer() != player) return;
         teams.removeOwner(state); state.unlimitedNametagData.armorStandManager.destroy();
         for (NameTagPlayer other : players.values()) {
             other.trackedOwners.remove(state.getUniqueId()); other.hiddenFor.remove(state.getUniqueId());
@@ -73,12 +81,14 @@ public final class NameTagEngine implements UnlimitedNameTagManager {
         resolver.forget(state.getUniqueId()); vehicles.forget(state.getUniqueId());
     }
     public void worldChange(Player player) {
-        NameTagPlayer state = players.get(player.getUniqueId()); if (state == null) return;
-        state.unlimitedNametagData.armorStandManager.destroy(); state.trackedOwners.clear();
-        for (NameTagPlayer owner : players.values()) owner.unlimitedNametagData.armorStandManager.destroy(state);
+        NameTagPlayer state = players.get(player.getUniqueId()); if (state == null || state.getPlayer() != player) return;
+        state.unlimitedNametagData.armorStandManager.destroy();
+        state.trackedOwners.clear();
         for (NameTagPlayer owner : players.values()) {
-            if (owner != state && sameWorld(state, owner) && distance(state, owner) <= 48 && canSee(state, owner)) state.trackedOwners.add(owner.getUniqueId());
+            owner.trackedOwners.remove(state.getUniqueId());
+            owner.unlimitedNametagData.armorStandManager.destroy(state);
         }
+        trackNearby(state);
         resolver.forget(state.getUniqueId());
     }
     private void properties(NameTagPlayer state) {
@@ -239,6 +249,9 @@ public final class NameTagEngine implements UnlimitedNameTagManager {
     @Override public String getOriginalSuffix(Player p) { return state(p).getProperty("tagsuffix").getOriginalRawValue(); }
     @Override public void toggleNameTagVisibilityView(Player p, boolean message) {
         NameTagPlayer state = state(p); state.hiddenView = !state.hiddenView;
+        for (NameTagPlayer owner : players.values()) {
+            if (owner != state) owner.unlimitedNametagData.armorStandManager.updateMetadata(state);
+        }
         if (message) plugin.message(p, state.hiddenView ? "nametag-toggle-off" : "nametag-toggle-on");
     }
     @Override public boolean hasHiddenNameTagVisibilityView(Player p) { return state(p).hiddenView; }

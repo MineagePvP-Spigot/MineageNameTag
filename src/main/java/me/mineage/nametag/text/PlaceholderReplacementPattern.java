@@ -4,6 +4,8 @@ package me.mineage.nametag.text;
 
 import java.util.*;
 import java.util.Map.Entry;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import lombok.Getter;
 import me.mineage.nametag.chat.EnumChatFormat;
@@ -24,12 +26,24 @@ public class PlaceholderReplacementPattern {
      */
     private final Map<String, String> replacements = new HashMap<>();
 
-    /**
-     * Map of number intervals where key is a 2-dimensional array
-     * with first value being minimum and second value maximum and value
-     * being output to replace to.
-     */
-    private final Map<float[], String> numberIntervals = new HashMap<>();
+    private static final Pattern TOKEN = Pattern.compile("%[^%]+%");
+    private static final String NUMBER = "([+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)";
+    private static final Pattern RANGE = Pattern.compile(NUMBER + "\\s*[-~]\\s*" + NUMBER);
+
+    // Exact matches win. When inclusive ranges share a boundary, the first configured range wins.
+    private final List<Interval> numberIntervals = new ArrayList<>();
+
+    private static final class Interval {
+        final double min;
+        final double max;
+        final String output;
+
+        Interval(Matcher match, String output) {
+            this.min = Double.parseDouble(match.group(1));
+            this.max = Double.parseDouble(match.group(2));
+            this.output = output;
+        }
+    }
 
     /** Set of all used placeholders in replacement values */
     @Getter private final Set<String> nestedPlaceholders = new HashSet<>();
@@ -49,10 +63,10 @@ public class PlaceholderReplacementPattern {
         empty = map.isEmpty();
         for (Entry<Object, Object> entry : map.entrySet()) {
             String key = String.valueOf(entry.getKey());
-            String value = String.valueOf(entry.getValue()).replace(identifier, "%value%");
-            replacements.put(EnumChatFormat.color(key), EnumChatFormat.color(value));
-            replacements.put(key, EnumChatFormat.color(value));
-            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("%[^%]+%").matcher(value);
+            String value = EnumChatFormat.color(String.valueOf(entry.getValue()).replace(identifier, "%value%"));
+            replacements.put(EnumChatFormat.color(key), value);
+            replacements.put(key, value);
+            Matcher matcher = TOKEN.matcher(value);
             while (matcher.find()) nestedPlaceholders.add(matcher.group());
             nestedPlaceholders.remove("%value%"); //not a real placeholder
             //snakeyaml converts yes & no to booleans, making them not work when used without "
@@ -62,13 +76,9 @@ public class PlaceholderReplacementPattern {
             } else if ("false".equals(key)) {
                 replacements.put("no", value);
                 replacements.put("No", value);
-            } else if (key.contains("-") || key.contains("~")) {
-                try {
-                    numberIntervals.put(new float[]{Float.parseFloat(key.split("-")[0]), Float.parseFloat(key.split("-")[1])}, value);
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException ignored) {}
-                try {
-                    numberIntervals.put(new float[]{Float.parseFloat(key.split("~")[0]), Float.parseFloat(key.split("~")[1])}, value);
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException ignored) {}
+            } else {
+                Matcher interval = RANGE.matcher(key.trim());
+                if (interval.matches()) numberIntervals.add(new Interval(interval, value));
             }
         }
     }
@@ -111,9 +121,9 @@ public class PlaceholderReplacementPattern {
             try {
                 //supporting placeholders with fancy output using "," every 3 digits
                 String cleanValue = output.contains(",") ? output.replace(",", "") : output;
-                float value = Float.parseFloat(cleanValue);
-                for (Entry<float[], String> entry : numberIntervals.entrySet()) {
-                    if (entry.getKey()[0] <= value && value <= entry.getKey()[1]) return entry.getValue();
+                double value = Double.parseDouble(cleanValue);
+                for (Interval range : numberIntervals) {
+                    if (range.min <= value && value <= range.max) return range.output;
                 }
             } catch (NumberFormatException e) {
                 //placeholder output is not a number

@@ -128,7 +128,7 @@ public final class MineageNameTag extends JavaPlugin implements Listener, Comman
         }
         TeamController previousTeams = engine == null ? null : engine.teams();
         stop(); configuration = next; start(previousTeams);
-        sender.sendMessage(Components.legacy(configuration.text("messages.Reload", "MineageNameTag reloaded.")));
+        sendConfigured(sender, configuration.text("messages.Reload", "MineageNameTag reloaded."));
     }
     @EventHandler(priority = EventPriority.MONITOR) public void join(PlayerJoinEvent event) { engine.join(event.getPlayer()); }
     @EventHandler(priority = EventPriority.MONITOR) public void quit(PlayerQuitEvent event) { engine.quit(event.getPlayer()); }
@@ -140,19 +140,23 @@ public final class MineageNameTag extends JavaPlugin implements Listener, Comman
     @EventHandler(priority = EventPriority.MONITOR) public void pluginEnabled(PluginEnableEvent event) {
         if (event.getPlugin().getName().equals("TAB")) Bukkit.getScheduler().runTask(this, () -> { if (tab != null) tab.refresh(); });
     }
+    private static void sendConfigured(CommandSender sender, String text) {
+        if (!text.isEmpty()) sender.sendMessage(Components.legacy(text));
+    }
+
     public void message(CommandSender player, String key) {
-        player.sendMessage(Components.legacy(configuration.text("messages." + key, key)));
+        sendConfigured(player, configuration.text("messages." + key, key));
     }
     private static boolean hasAccess(CommandSender sender, String permission) {
         return sender.isOp() || sender.hasPermission(permission);
     }
     private boolean deny(CommandSender sender) {
-        sender.sendMessage(Components.legacy(configuration.text("messages.NoPermissions", "&cInsufficient Permission")));
+        sendConfigured(sender, configuration.text("messages.NoPermissions", "&cInsufficient Permission"));
         return true;
     }
     private boolean sendUsage(CommandSender sender, String usage) {
         String template = configuration.text("messages.IncorrectUsage", "%usage%");
-        sender.sendMessage(Components.legacy(template.replace("%usage%", usage)));
+        sendConfigured(sender, template.replace("%usage%", usage));
         return true;
     }
     private boolean sendUsage(CommandSender sender) {

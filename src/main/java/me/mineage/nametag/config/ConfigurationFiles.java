@@ -7,6 +7,10 @@ import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.CharacterCodingException;
+import java.nio.ByteBuffer;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.nodes.*;
 import java.nio.file.*;
 import java.util.*;
 
@@ -36,7 +40,7 @@ public final class ConfigurationFiles {
         YamlConfiguration main = parse(mainText, MAIN_CONFIG);
         boolean currentLayout = currentLayout(main);
         List<String> retired = new ArrayList<>();
-        YamlConfiguration combined = parse(mainText, MAIN_CONFIG);
+        YamlConfiguration combined = parse(mainText, "combined nametag configuration");
         for (String section : SECTIONS) {
             String filename = section + ".yml";
             ConfigurationSection embedded = main.getConfigurationSection(section);
@@ -52,6 +56,10 @@ public final class ConfigurationFiles {
         ConfigValidation.validateLocal(main, MAIN_CONFIG);
         combined = parse(combined.saveToString(), "combined nametag configuration");
         SharedTabSettings.Prepared settings = SharedTabSettings.prepare(combined, tabFolder, currentLayout);
+        // Alias normalization and merging a companion file can introduce values
+        // that did not exist in the original file. Validate before retiring files.
+        ConfigValidation.validateMessages(settings.local, MAIN_CONFIG);
+        ConfigValidation.validateMessages(settings.effective, MAIN_CONFIG);
         NameTagConfiguration result = new NameTagConfiguration(settings.effective, settings.runtimeLocal); // Validate before any writes.
         boolean changed = !values(settings.local).equals(values(main));
         if (changed || !retired.isEmpty() || !Files.exists(folder.resolve("config.yml")) || !Files.exists(folder.resolve(LAYOUT_MARKER)))
@@ -79,7 +87,15 @@ public final class ConfigurationFiles {
         Path path = folder.resolve(filename);
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return resource(filename);
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException(filename + " is not a regular configuration file");
-        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+        return readUtf8(path);
+    }
+
+    static String readUtf8(Path path) throws IOException {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(path))).toString();
+        } catch (CharacterCodingException ex) {
+            throw new IOException(path + " is not valid UTF-8", ex);
+        }
     }
     private static String resource(String filename) throws IOException {
         try (InputStream input = ConfigurationFiles.class.getResourceAsStream("/" + filename)) {
@@ -90,12 +106,79 @@ public final class ConfigurationFiles {
         }
     }
     static YamlConfiguration parse(String text, String source) throws InvalidConfigurationException {
-        YamlConfiguration result = new YamlConfiguration();
+        YamlConfiguration result = new YamlConfiguration() {
+            @Override
+            protected void convertMapsToSections(Map<?, ?> input, ConfigurationSection section) {
+                if (!"placeholder-output-replacements".equals(section.getCurrentPath())) {
+                    super.convertMapsToSections(input, section);
+                    return;
+                }
+                // Decimal outputs and tokens containing dots are literal keys within this
+                // section. Preserve their order and keep "1" distinct from "1.75".
+                char previous = options().pathSeparator();
+                options().pathSeparator((char) 0);
+                try {
+                    super.convertMapsToSections(input, section);
+                } finally {
+                    options().pathSeparator(previous);
+                }
+            }
+        };
         try { result.loadFromString(text); }
+        catch (RuntimeException ex) { throw new InvalidConfigurationException(source + ": " + ex.getMessage(), ex); }
         catch (InvalidConfigurationException ex) {
             throw new InvalidConfigurationException(source + describeYamlProblem(ex), ex);
         }
+        // Bukkit's legacy YAML loader silently keeps the last duplicate. Check the
+        // original file nodes before migration so both values remain recoverable.
+        if (source.endsWith(".yml")) {
+            Node document = new Yaml().compose(new StringReader(text));
+            if (MAIN_CONFIG.equals(source) && (document == null || Tag.NULL.equals(document.getTag()))) {
+                throw new InvalidConfigurationException(source + " is empty. Use {} to request defaults.");
+            }
+            checkKeys(document, source, "", Collections.newSetFromMap(new IdentityHashMap<Node, Boolean>()));
+        }
         return result;
+    }
+
+    private static void checkKeys(Node node, String source, String path, Set<Node> checked) throws InvalidConfigurationException {
+        if (node == null || !checked.add(node)) return;
+        if (node instanceof MappingNode) {
+            Set<String> keys = new HashSet<>();
+            Set<String> parents = new HashSet<>();
+            for (NodeTuple entry : ((MappingNode) node).getValue()) {
+                Node key = entry.getKeyNode();
+                if (key instanceof ScalarNode) {
+                    String name = ((ScalarNode) key).getValue();
+                    if (!keys.add(name)) {
+                        throw new InvalidConfigurationException(source + " at line " +
+                                (key.getStartMark().getLine() + 1) + ": duplicate key '" + name + "'");
+                    }
+                    if (source.startsWith("MineageNameTag/") && !path.startsWith("placeholder-output-replacements.")) {
+                        // Bukkit maps x.y to the y child of x. Mixing section and path
+                        // forms can discard a sibling or override the same value twice.
+                        String location = source + " at line " + (key.getStartMark().getLine() + 1);
+                        boolean overlap = parents.contains(name);
+                        for (int i = name.indexOf('.'); i >= 0; i = name.indexOf('.', i + 1)) {
+                            String parent = name.substring(0, i);
+                            overlap |= keys.contains(parent);
+                            parents.add(parent);
+                        }
+                        if (overlap) {
+                            throw new InvalidConfigurationException(location + ": overlapping path '" + path + name + "'");
+                        }
+                        String full = path + name;
+                        if (Tag.NULL.equals(entry.getValueNode().getTag()) && (full.equals("messages")
+                                || full.startsWith("messages.") || source.endsWith("/messages.yml"))) {
+                            throw new InvalidConfigurationException(location + ": " + full + " must be text, use '' for silence");
+                        }
+                    }
+                    checkKeys(entry.getValueNode(), source, path + name + ".", checked);
+                }
+            }
+        } else if (node instanceof SequenceNode) {
+            for (Node child : ((SequenceNode) node).getValue()) checkKeys(child, source, path, checked);
+        }
     }
     private static String describeYamlProblem(InvalidConfigurationException failure) {
         for (Throwable cause = failure.getCause(); cause != null; cause = cause.getCause()) {

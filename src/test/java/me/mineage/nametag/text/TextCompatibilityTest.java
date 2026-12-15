@@ -15,6 +15,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TextCompatibilityTest {
+    @Test void rangeResolutionIsStableAndHandlesSignedBoundsAndColors() {
+        Map<Object, Object> rules = new LinkedHashMap<>();
+        rules.put("-5--1", "&cnegative");
+        rules.put("0-10", "&alow %health%");
+        rules.put("10~20", "high");
+        rules.put("16777216-16777216", "large");
+        rules.put("else", "none");
+        for (int i = 0; i < 100; i++) {
+            PlaceholderReplacementPattern pattern = PlaceholderReplacementPattern.create("%health%", rules);
+            assertEquals("§alow 10", pattern.findReplacement("10"));
+            assertEquals("high", pattern.findReplacement("11"));
+            assertEquals("§cnegative", pattern.findReplacement("-2"));
+            assertEquals("none", pattern.findReplacement("16777217"));
+        }
+        rules.put("10", "exact");
+        assertEquals("exact", PlaceholderReplacementPattern.create("%health%", rules).findReplacement("10"));
+    }
+
     @Test void exactRangeElseAndOriginalValueReplacementMatchTheLegacyFeature() {
         Map<Object, Object> mapping = new LinkedHashMap<>(); mapping.put("0", "Zero"); mapping.put("1-2000", "Range: %value%"); mapping.put("else", "Other: %health%");
         PlaceholderReplacementPattern pattern = PlaceholderReplacementPattern.create("%health%", mapping);

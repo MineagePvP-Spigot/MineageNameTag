@@ -182,6 +182,16 @@ class CommandPermissionsTest {
         }
     }
 
+    @Test void emptyDenialAndUsageSuppressChat() throws Exception {
+        Fixture fixture = new Fixture("", "");
+        Player admin = sharedAdmin(player(false, false, false));
+        Player denied = player(false, false, false);
+        fixture.dispatch(admin, "mnt", "reload", "extra");
+        fixture.dispatch(denied, "mnt", "toggle");
+        verify(admin, never()).sendMessage(anyString());
+        verify(denied, never()).sendMessage(anyString());
+    }
+
     @Test void customResponsesRenderColorsAndUseOnlyTheCommandForEveryUsageToken() throws Exception {
         Fixture fixture = new Fixture("&4Access blocked", "&7Try &b%usage%&7 or type &e%usage%");
         Player admin = sharedAdmin(player(false, false, false));

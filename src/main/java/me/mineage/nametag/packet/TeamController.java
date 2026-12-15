@@ -6,7 +6,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams.*;
 import me.mineage.nametag.engine.*;
 import me.mineage.nametag.text.Components;
-import net.kyori.adventure.text.Component;
+import com.github.retrooper.packetevents.protocol.util.LegacyComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -97,10 +97,10 @@ public final class TeamController {
                     last.put(entry.getKey(), desired);
                 }
             }
-            standalone(viewer, teams);
+            standalone(viewer);
         }
     }
-    private void standalone(NameTagPlayer viewer, Map<String, Snapshot> teams) {
+    private void standalone(NameTagPlayer viewer) {
         Map<UUID, String> names = owned.computeIfAbsent(viewer.getUniqueId(), ignored -> new HashMap<>());
         Map<UUID, String> values = ownedValues.computeIfAbsent(viewer.getUniqueId(), ignored -> new HashMap<>());
         if (engine.plugin().tab().active() || !viewer.supportsUnlimitedTags()) {
@@ -109,7 +109,9 @@ public final class TeamController {
         }
         for (NameTagPlayer owner : engine.players()) {
             String existing = names.get(owner.getUniqueId());
-            boolean hasExternal = teams.values().stream().anyMatch(team -> team.players.contains(owner.getName()) || team.players.contains(engine.profileName(owner)));
+            Map<String, String> members = externalMemberships.get(viewer.getUniqueId());
+            boolean hasExternal = members != null && (members.containsKey(owner.getName())
+                    || (engine.profileName(owner) != null && members.containsKey(engine.profileName(owner))));
             boolean needed = !engine.plugin().tab().active() && !hasExternal && engine.teamsEnabled() && !owner.paused && !owner.disabledNametags.get();
             if (!needed) {
                 if (existing != null) { send(viewer, new WrapperPlayServerTeams(existing, TeamMode.REMOVE, (ScoreBoardTeamInfo) null)); names.remove(owner.getUniqueId()); values.remove(owner.getUniqueId()); }
@@ -122,9 +124,8 @@ public final class TeamController {
             String signature = engine.profileName(owner) + "\u0000" + rawPrefix + "\u0000" + rawSuffix + "\u0000" + hide + collision + engine.friendlyInvisibles();
             if (existing != null && signature.equals(values.get(owner.getUniqueId()))) continue;
             // Scoreboard fields on legacy servers retain their native limit; fake nametags do not.
-            Component prefix = Components.parse(truncateLegacy(rawPrefix));
-            Component suffix = Components.parse(truncateLegacy(rawSuffix));
-            ScoreBoardTeamInfo info = new ScoreBoardTeamInfo(Component.text(name), prefix, suffix,
+            ScoreBoardTeamInfo info = new ScoreBoardTeamInfo(new LegacyComponent(name),
+                legacyField(rawPrefix), legacyField(rawSuffix),
                 hide ? NameTagVisibility.NEVER : NameTagVisibility.ALWAYS, collision ? CollisionRule.ALWAYS : CollisionRule.NEVER,
                 NamedTextColor.WHITE, engine.friendlyInvisibles() ? OptionData.ALL : OptionData.FRIENDLY_FIRE);
             send(viewer, new WrapperPlayServerTeams(name, existing == null ? TeamMode.CREATE : TeamMode.UPDATE, info, Collections.singletonList(engine.profileName(owner))));
@@ -132,9 +133,18 @@ public final class TeamController {
             values.put(owner.getUniqueId(), signature);
         }
     }
-    private String truncateLegacy(String value) {
+    // A final color code controls the name that follows. A component round trip
+    // drops that code because it has no following text within the prefix itself.
+    private static LegacyComponent legacyField(String value) {
+        return new LegacyComponent(truncateLegacy(value));
+    }
+
+    private static String truncateLegacy(String value) {
         String legacy = Components.legacy(value);
-        if (legacy.length() > 16) legacy = legacy.substring(0, 16);
+        if (legacy.length() > 16) {
+            int end = Character.isHighSurrogate(legacy.charAt(15)) ? 15 : 16;
+            legacy = legacy.substring(0, end);
+        }
         return legacy.endsWith("\u00a7") ? legacy.substring(0, legacy.length() - 1) : legacy;
     }
     public static ScoreBoardTeamInfo copy(ScoreBoardTeamInfo source) {
@@ -144,6 +154,8 @@ public final class TeamController {
     public void removeOwner(NameTagPlayer owner) {
         for (NameTagPlayer viewer : engine.players()) {
             Map<UUID, String> names = owned.get(viewer.getUniqueId()); if (names == null) continue;
+            Map<UUID, String> signatures = ownedValues.get(viewer.getUniqueId());
+            if (signatures != null) signatures.remove(owner.getUniqueId());
             String name = names.remove(owner.getUniqueId());
             if (name != null) send(viewer, new WrapperPlayServerTeams(name, TeamMode.REMOVE, (ScoreBoardTeamInfo) null));
         }

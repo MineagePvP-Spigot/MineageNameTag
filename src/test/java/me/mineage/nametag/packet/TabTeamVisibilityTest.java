@@ -63,6 +63,27 @@ class TabTeamVisibilityTest {
         engine.teams().observe(viewer.getUniqueId(), new WrapperPlayServerTeams(team, TeamMode.CREATE, info(visibility), member));
     }
 
+    @Test void removedOwnerReleasesAllPerViewerFormattingState() throws Exception {
+        when(bridge.active()).thenReturn(false);
+        engine.teams().refresh();
+        java.lang.reflect.Field field=TeamController.class.getDeclaredField("ownedValues");
+        field.setAccessible(true);
+        Map<?,?> values=(Map<?,?>)((Map<?,?>)field.get(engine.teams())).get(viewer.getUniqueId());
+        assertTrue(values.containsKey(owner.getUniqueId()));
+        engine.quit(owner.getPlayer());
+        assertFalse(values.containsKey(owner.getUniqueId()));
+    }
+    @Test void supersededTeamDoesNotBlockStandaloneFormattingAfterItsReplacementIsRemoved() throws Exception {
+        when(bridge.active()).thenReturn(false);
+        create(viewer,"one",NameTagVisibility.NEVER,"Alice");
+        create(viewer,"two",NameTagVisibility.NEVER,"Alice");
+        engine.teams().observe(viewer.getUniqueId(), new WrapperPlayServerTeams("two", TeamMode.REMOVE, (ScoreBoardTeamInfo)null));
+        engine.teams().refresh();
+        java.lang.reflect.Field field=TeamController.class.getDeclaredField("owned");
+        field.setAccessible(true);
+        Map<?,?> values=(Map<?,?>)((Map<?,?>)field.get(engine.teams())).get(viewer.getUniqueId());
+        assertTrue(values.containsKey(owner.getUniqueId()));
+    }
     @Test void originalTabHiddenPacketHidesNamesWithoutAnApiHideFlag() {
         assertFalse(bridge.hidden(owner.getPlayer(), viewer.getPlayer()));
         // TAB 6.2.0 command/condition/opaque reasons use NEVER even when its API_HIDE query is false.

@@ -113,6 +113,59 @@ class NameTagDefaultStateTest {
         }
     }
 
+    @ParameterizedTest @EnumSource(value=ServerVersion.class, names={"V_1_8_8","V_1_12_2"})
+    void worldChangeRefreshesBothDirectionsAndIgnoresUntrackedViewers(ServerVersion version) throws Exception {
+        try (Harness h = new Harness(version)) {
+            NameTagPlayer traveler = h.join("Alice"), old = h.join("Bob"), next = h.join("Chris");
+            World target = mock(World.class); when(target.getName()).thenReturn("arena");
+            when(next.getPlayer().getWorld()).thenReturn(target);
+            h.engine.worldChange(next.getPlayer());
+            h.engine.tick();
+            clearInvocations(next.getEntityView());
+            when(traveler.getPlayer().getWorld()).thenReturn(target);
+            h.engine.worldChange(traveler.getPlayer());
+            assertFalse(old.trackedOwners.contains(traveler.getUniqueId()));
+            assertTrue(next.trackedOwners.contains(traveler.getUniqueId()));
+            assertTrue(traveler.trackedOwners.contains(next.getUniqueId()));
+            h.engine.tick();
+            assertTrue(traveler.unlimitedNametagData.armorStandManager.isNearby(next));
+            assertFalse(traveler.unlimitedNametagData.armorStandManager.isNearby(old));
+        }
+    }
+    @ParameterizedTest @EnumSource(value=ServerVersion.class, names={"V_1_8_8","V_1_12_2"})
+    void idleTagsSendNoRedundantMetadataAndToggleUpdatesImmediately(ServerVersion version) throws Exception {
+        try (Harness h = new Harness(version)) {
+            h.join("Alice"); NameTagPlayer bob = h.join("Bob"); h.engine.tick();
+            EntityView view=bob.getEntityView(); clearInvocations(view);
+            for (int tick=0;tick<24;tick++) h.engine.tick();
+            verify(view,never()).updateEntityMetadata(anyInt(),any());
+            h.engine.toggleNameTagVisibilityView(bob.getPlayer(),false);
+            verify(view).updateEntityMetadata(anyInt(),argThat(d -> !d.visible));
+            h.engine.toggleNameTagVisibilityView(bob.getPlayer(),false);
+            verify(view).updateEntityMetadata(anyInt(),argThat(d -> d.visible));
+        }
+    }
+    @ParameterizedTest @EnumSource(value=ServerVersion.class, names={"V_1_8_8","V_1_12_2"})
+    void emptyForOwnerButNotForViewerUsesViewerVisibilityAndOffsets(ServerVersion version) throws Exception {
+        try (Harness h = new Harness(version)) {
+            h.config.dynamicLines.add(0,"other");
+            h.config.properties.add("other");
+            h.config.yaml.set("groups._DEFAULT_.other","%rel_badge%");
+            PluginManager pm = Bukkit.getPluginManager();
+            when(pm.isPluginEnabled("PlaceholderAPI")).thenReturn(true);
+            try (MockedStatic<me.clip.placeholderapi.PlaceholderAPI> papi = mockStatic(me.clip.placeholderapi.PlaceholderAPI.class)) {
+                papi.when(() -> me.clip.placeholderapi.PlaceholderAPI.setRelationalPlaceholders(any(Player.class),any(Player.class),anyString()))
+                    .thenAnswer(a -> ((Player)a.getArgument(0)).getName().equals("Bob") ? "Badge" : "");
+                h.join("Alice"); NameTagPlayer bob = h.join("Bob"); h.engine.tick();
+                ArgumentCaptor<EntityData> data=ArgumentCaptor.forClass(EntityData.class);
+                ArgumentCaptor<Location> loc=ArgumentCaptor.forClass(Location.class);
+                verify(bob.getEntityView(), times(2)).spawnEntity(anyInt(),any(),any(),loc.capture(),data.capture());
+                assertEquals("Badge",data.getAllValues().get(0).name);
+                assertTrue(data.getAllValues().get(0).visible);
+                assertEquals(0.26,loc.getAllValues().get(1).getY()-loc.getAllValues().get(0).getY(),0.00001);
+            }
+        }
+    }
     private static void assertDefaults(NameTagPlayer state) {
         assertFalse(state.hiddenView, "Viewing other nametags starts enabled");
     }

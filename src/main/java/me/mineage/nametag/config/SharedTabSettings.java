@@ -288,7 +288,7 @@ final class SharedTabSettings {
         }
     }
     private static YamlConfiguration read(File file) throws IOException, InvalidConfigurationException {
-        return ConfigurationFiles.parse(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8), "TAB/" + file.getName());
+        return ConfigurationFiles.parse(ConfigurationFiles.readUtf8(file.toPath()), "TAB/" + file.getName());
     }
     private static YamlConfiguration copy(YamlConfiguration yaml) throws InvalidConfigurationException { return ConfigurationFiles.parse(yaml.saveToString(), "nametag settings"); }
     private static YamlConfiguration merge(YamlConfiguration base, YamlConfiguration override) throws InvalidConfigurationException {

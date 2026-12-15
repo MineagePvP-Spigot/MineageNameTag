@@ -26,6 +26,9 @@ public final class NameTagConfiguration {
         this.local = local;
         ConfigValidation.validateRenderer(yaml.getConfigurationSection(TEAMS + "unlimited-nametag-mode"), ConfigurationFiles.MAIN_CONFIG);
         ConfigValidation.validateShared(yaml, ConfigurationFiles.MAIN_CONFIG);
+        for (String path : Arrays.asList(TEAMS + "enable-collision", TEAMS + "disable-condition", UNLIMITED + "disable-condition")) {
+            me.mineage.nametag.text.Conditions.validate(this, path);
+        }
         dynamicLines = new ArrayList<>(yaml.getStringList(UNLIMITED + "dynamic-lines"));
         staticLines = sectionValues(yaml.getConfigurationSection(UNLIMITED + "static-lines"));
         dynamicLineOffset = Double.parseDouble(yaml.getString(UNLIMITED + "line-height", "0.0"));

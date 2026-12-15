@@ -3,14 +3,8 @@
 package me.mineage.nametag.engine;
 
 import lombok.Getter;
-import me.mineage.nametag.engine.Property;
-import me.mineage.nametag.chat.StructuredComponent;
-import me.mineage.nametag.chat.TabComponent;
-import me.mineage.nametag.engine.NameTagPlayer;
-import me.mineage.nametag.chat.EnumChatFormat;
-import me.mineage.nametag.engine.NameTagPlayer;
-import me.mineage.nametag.engine.EntityData;
-import me.mineage.nametag.engine.Location;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
@@ -49,6 +43,29 @@ public class ArmorStand {
 
     /** Refresh property dedicated to this armor stand */
     @Getter protected final Property property;
+
+    // Relational placeholders can leave a line empty for just one viewer. Keep
+    // layout and the last sent metadata tied to that viewer's tracking lifetime.
+    private final Map<NameTagPlayer, Double> viewerOffsets = new IdentityHashMap<>();
+    private final Map<NameTagPlayer, EntityData> sent = new IdentityHashMap<>();
+
+    void forget(NameTagPlayer viewer) {
+        viewerOffsets.remove(viewer);
+        sent.remove(viewer);
+    }
+
+    void position(NameTagPlayer viewer, double target, boolean spawning) {
+        if (staticOffset) return;
+        Double before = viewerOffsets.get(viewer);
+        if (before != null && before == target) return;
+        viewerOffsets.put(viewer, target);
+        if (!spawning) sendTeleportPacket(viewer);
+    }
+
+    boolean hasText(NameTagPlayer viewer) {
+        EntityData previous = sent.get(viewer);
+        return previous != null && !isNameVisiblyEmpty(previous.name);
+    }
 
     /**
      * Constructs new instance with given parameters.
@@ -122,9 +139,10 @@ public class ArmorStand {
     public void spawn(NameTagPlayer viewer) {
         if (!viewer.supportsUnlimitedTags()) return;
         visible = calculateVisibility();
+        EntityData initial = createDataWatcher(property.getFormat(viewer), viewer);
         viewer.getEntityView().spawnEntity(entityId, uuid, manager.getArmorStandType(),
-                new Location(manager.getX(owner), getYLocation(viewer), manager.getZ(owner)),
-                createDataWatcher(property.getFormat(viewer), viewer));
+                new Location(manager.getX(owner), getYLocation(viewer), manager.getZ(owner)), initial);
+        sent.put(viewer, initial);
     }
 
     /**
@@ -135,7 +153,7 @@ public class ArmorStand {
     public boolean calculateVisibility() {
         if (manager.isArmorStandsAlwaysVisible()) return true;
         if (owner.isDisguised() || manager.isOnBoat(owner)) return false;
-        return owner.getGamemode() != 3 && !manager.hasHiddenNameTag(owner) && !property.get().isEmpty() &&
+        return owner.getGamemode() != 3 && !manager.hasHiddenNameTag(owner) &&
                 !owner.areUnlimitedNameTagsDisabled();
     }
 
@@ -163,7 +181,8 @@ public class ArmorStand {
      * @return  Y to add to player's location
      */
     public double getYAdd(boolean sleeping, boolean sneaking, @NotNull NameTagPlayer viewer) {
-        double y = offset;
+        Double viewerOffset = viewerOffsets.get(viewer);
+        double y = viewerOffset == null ? offset : viewerOffset;
         if (!sleeping) {
             if (sneaking) {
                 if (viewer.getVersion().getMinorVersion() == 12) {
@@ -184,9 +203,15 @@ public class ArmorStand {
      * Updates armor stand's metadata for everyone
      */
     public void updateMetadata() {
-        for (NameTagPlayer viewer : asm.getNearbyPlayers()) {
-            viewer.getEntityView().updateEntityMetadata(entityId, createDataWatcher(property.getFormat(viewer), viewer));
-        }
+        for (NameTagPlayer viewer : asm.getNearbyPlayers()) updateMetadata(viewer);
+    }
+
+    void updateMetadata(NameTagPlayer viewer) {
+        EntityData data = createDataWatcher(property.getFormat(viewer), viewer);
+        EntityData old = sent.get(viewer);
+        if (old != null && old.flags == data.flags && old.visible == data.visible && old.name.equals(data.name)) return;
+        viewer.getEntityView().updateEntityMetadata(entityId, data);
+        sent.put(viewer, data);
     }
 
     public boolean shouldBeInvisibleFor(@NotNull NameTagPlayer viewer, @NotNull String displayName) {

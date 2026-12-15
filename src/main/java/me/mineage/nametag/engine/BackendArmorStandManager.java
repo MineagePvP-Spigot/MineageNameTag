@@ -3,11 +3,6 @@
 package me.mineage.nametag.engine;
 
 import lombok.Getter;
-import me.mineage.nametag.engine.Location;
-import me.mineage.nametag.engine.NameTagPlayer;
-import me.mineage.nametag.engine.NameTagConstants;
-import me.mineage.nametag.engine.NameTagPlayer;
-import me.mineage.nametag.engine.NameTagEngine;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -15,7 +10,7 @@ import java.util.*;
 public class BackendArmorStandManager {
 
     /** Space in blocks between armor stand lines */
-    private final double SPACE_BETWEEN_LINES = 0.26;
+    private static final double SPACE_BETWEEN_LINES = 0.26;
 
     private final NameTagEngine nameTagX;
 
@@ -25,9 +20,10 @@ public class BackendArmorStandManager {
 
     /** Armor stands in an array for speed while iterating */
     private final ArmorStand[] armorStandArray;
+    private final int[] entityIds;
 
     /** Players in entity tracking range of owner */
-    private final List<NameTagPlayer> nearbyPlayerList = new ArrayList<>();
+    private final Set<NameTagPlayer> nearbyPlayerList = new LinkedHashSet<>();
 
     /** Nearby players in an array for speed while iterating */
     @Getter private NameTagPlayer[] nearbyPlayers = new NameTagPlayer[0];
@@ -57,6 +53,8 @@ public class BackendArmorStandManager {
             armorStands.add(new ArmorStand((NameTagEngine) nameTagX, this, owner, line.getKey(), Double.parseDouble(line.getValue().toString()), true));
         }
         armorStandArray = armorStands.toArray(new ArmorStand[0]);
+        entityIds = new int[armorStandArray.length];
+        for (int i = 0; i < armorStandArray.length; i++) entityIds[i] = armorStandArray[i].getEntityId();
         fixArmorStandHeights();
     }
 
@@ -132,12 +130,9 @@ public class BackendArmorStandManager {
         // 1.8.0 will not see entity that respawned in the same tick
         // creating new delayed task every time someone sneaks can be abused and cause OOM
         // RIP 1.8.0
-        for (ArmorStand as : armorStandArray) {
-            viewer.getEntityView().destroyEntities(as.getEntityId());
-        }
-        for (ArmorStand a : armorStandArray) {
-            a.spawn(viewer);
-        }
+        if (!isNearby(viewer)) return;
+        if (entityIds.length > 0) viewer.getEntityView().destroyEntities(entityIds);
+        layout(viewer, true);
     }
 
     /**
@@ -148,16 +143,19 @@ public class BackendArmorStandManager {
      */
     public void spawn(@NotNull NameTagPlayer viewer) {
         if (!viewer.supportsUnlimitedTags()) return;
-        if (nearbyPlayerList.contains(viewer)) return;
-        nearbyPlayerList.add(viewer);
+        if (!nearbyPlayerList.add(viewer)) return;
         nearbyPlayers = nearbyPlayerList.toArray(new NameTagPlayer[0]);
-        for (ArmorStand a : armorStandArray) a.spawn(viewer);
+        layout(viewer, true);
     }
 
     /**
      * Fixes heights of all armor stands due to dynamic lines
      */
     public void fixArmorStandHeights() {
+        if (nearbyPlayers.length != 0) {
+            for (NameTagPlayer viewer : nearbyPlayers) layout(viewer, false);
+            return;
+        }
         double currentY = nameTagX.getDynamicLineOffset();
         for (ArmorStand as : armorStandArray) {
             if (as.isStaticOffset()) continue;
@@ -175,7 +173,18 @@ public class BackendArmorStandManager {
      *          player to remove
      */
     public void unregisterPlayer(@NotNull NameTagPlayer viewer) {
-        if (nearbyPlayerList.remove(viewer)) nearbyPlayers = nearbyPlayerList.toArray(new NameTagPlayer[0]);
+        if (!nearbyPlayerList.remove(viewer)) return;
+        for (ArmorStand stand : armorStandArray) stand.forget(viewer);
+        nearbyPlayers = nearbyPlayerList.toArray(new NameTagPlayer[0]);
+    }
+
+    private void layout(NameTagPlayer viewer, boolean spawning) {
+        double height = nameTagX.getDynamicLineOffset();
+        for (ArmorStand stand : armorStandArray) {
+            stand.position(viewer, height, spawning);
+            if (spawning) stand.spawn(viewer);
+            if (!stand.isStaticOffset() && stand.hasText(viewer)) height += SPACE_BETWEEN_LINES;
+        }
     }
 
     public void updateVisibility(boolean force) {
@@ -189,17 +198,16 @@ public class BackendArmorStandManager {
      *          player to destroy armor stands for
      */
     public void destroy(@NotNull NameTagPlayer viewer) {
-        for (ArmorStand as : armorStandArray) {
-            viewer.getEntityView().destroyEntities(as.getEntityId());
-        }
+        if (!isNearby(viewer)) return;
+        if (entityIds.length > 0) viewer.getEntityView().destroyEntities(entityIds);
         unregisterPlayer(viewer);
     }
 
     public void destroy() {
+        if (nearbyPlayers.length == 0) return;
         for (NameTagPlayer viewer : nearbyPlayers) {
-            for (ArmorStand as : armorStandArray) {
-                viewer.getEntityView().destroyEntities(as.getEntityId());
-            }
+            if (entityIds.length > 0) viewer.getEntityView().destroyEntities(entityIds);
+            for (ArmorStand stand : armorStandArray) stand.forget(viewer);
         }
         nearbyPlayerList.clear();
         nearbyPlayers = new NameTagPlayer[0];
@@ -223,8 +231,8 @@ public class BackendArmorStandManager {
     }
 
     public void updateMetadata(@NotNull NameTagPlayer viewer) {
-        for (ArmorStand a : armorStandArray) {
-            viewer.getEntityView().updateEntityMetadata(a.entityId, a.createDataWatcher(a.getProperty().getFormat(viewer), viewer));
-        }
+        if (!isNearby(viewer)) return;
+        for (ArmorStand stand : armorStandArray) stand.updateMetadata(viewer);
+        layout(viewer, false);
     }
 }
